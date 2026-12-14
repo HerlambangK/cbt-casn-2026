@@ -87,6 +87,9 @@ export const questionExplanations = sqliteTable(
       .references(() => questions.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     structuredJson: text("structured_json"),
+    mediaId: text("media_id").references(() => questionMedia.id, {
+      onDelete: "set null",
+    }),
     referenceNote: text("reference_note"),
     updatedAt: integer("updated_at").notNull(),
   },

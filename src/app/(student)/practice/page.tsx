@@ -16,7 +16,7 @@ export default async function PracticePage({
     <PageContainer>
       <PageHeader
         title="Latihan Soal Terarah"
-        description="Pilih subtes, kategori, topik, tingkat kesulitan, jumlah soal, serta mode pembahasan (langsung atau setelah selesai)."
+        description="Pilih paket cepat atau atur sendiri subtes, topik, tingkat kesulitan, serta mode belajar dengan pembahasan langsung."
       />
       <PracticeRunner
         categories={taxonomy.categories}

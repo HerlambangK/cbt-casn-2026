@@ -1,0 +1,1 @@
+ALTER TABLE `question_explanations` ADD `media_id` text REFERENCES question_media(id);

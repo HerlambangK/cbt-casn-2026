@@ -351,11 +351,22 @@ export default async function ResultDetailPage({
                             : "border-slate-200 bg-white text-slate-700"
                       }`}
                     >
-                      <span className="font-semibold">{o.label}.</span> {o.content}{" "}
+                      <span className="font-semibold">{o.label}.</span>{" "}
+                      <span>{o.content}</span>{" "}
                       {o.scoreWeight > 0 ? (
                         <span className="ml-2 text-xs font-medium text-slate-500">
                           (Bobot: {o.scoreWeight})
                         </span>
+                      ) : null}
+                      {o.mediaId ? (
+                        <div className="mt-1.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/media/${o.mediaId}`}
+                            alt={`Gambar opsi ${o.label}`}
+                            className="max-h-24 rounded border border-slate-200 bg-white p-1 object-contain"
+                          />
+                        </div>
                       ) : null}
                     </div>
                   ))}
@@ -364,6 +375,7 @@ export default async function ResultDetailPage({
                   <ExplanationCard
                     content={exp.content}
                     structuredJson={exp.structuredJson}
+                    mediaId={exp.mediaId}
                     referenceNote={exp.referenceNote}
                   />
                 ) : null}

@@ -125,6 +125,7 @@ export async function POST(
           .select({
             content: questionExplanations.content,
             structuredJson: questionExplanations.structuredJson,
+            mediaId: questionExplanations.mediaId,
             referenceNote: questionExplanations.referenceNote,
           })
           .from(questionExplanations)
@@ -140,6 +141,7 @@ export async function POST(
             scoreWeight: selectedOpt?.scoreWeight ?? 0,
             explanation: explanation?.content ?? "",
             structuredJson: explanation?.structuredJson ?? null,
+            mediaId: explanation?.mediaId ?? null,
             referenceNote: explanation?.referenceNote ?? null,
           },
         },

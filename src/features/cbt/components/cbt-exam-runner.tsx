@@ -330,7 +330,13 @@ export function CbtExamRunner({
               {currentQuestion.stem}
             </p>
 
-            <fieldset className="space-y-2.5">
+            <fieldset
+              className={cn(
+                currentQuestion.options.some((o) => Boolean(o.mediaId))
+                  ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                  : "space-y-2.5",
+              )}
+            >
               <legend className="sr-only">
                 Pilihan jawaban soal nomor {currentIndex + 1}
               </legend>
