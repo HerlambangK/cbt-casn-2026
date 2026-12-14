@@ -2,6 +2,7 @@ import { desc, eq, isNull } from "drizzle-orm";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { AdminMaterialForm } from "@/features/materials/components/admin-material-form";
 import { AdminMaterialsTable } from "@/features/materials/components/admin-materials-table";
+import { AdminTopicForm } from "@/features/materials/components/admin-topic-form";
 import { listCategoriesAndTopics } from "@/features/materials/repositories/materials-repository";
 import { db } from "@/lib/db/client";
 import { materials, topics } from "@/lib/db/schema";
@@ -31,6 +32,7 @@ export default async function AdminMaterialsPage() {
         title="Manajemen Materi Belajar"
         description="Buat, kelola, publikasikan, atau hapus massal artikel pembelajaran terstruktur."
       />
+      <AdminTopicForm categories={taxonomy.categories} />
       <AdminMaterialForm topics={taxonomy.topics} />
       <AdminMaterialsTable rows={rows} />
     </PageContainer>

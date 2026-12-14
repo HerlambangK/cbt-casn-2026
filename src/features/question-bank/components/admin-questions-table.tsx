@@ -1,7 +1,8 @@
 "use client";
 
+import { Eye } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AdminBulkTable, type BulkColumn } from "@/components/shared/admin-bulk-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,16 @@ export interface AdminQuestionRow {
 export function AdminQuestionsTable({ rows }: { rows: AdminQuestionRow[] }) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
+  const [previewRow, setPreviewRow] = useState<AdminQuestionRow | null>(null);
+  const previewDialogRef = useRef<HTMLDialogElement>(null);
+  const previewTitleId = useId();
+
+  useEffect(() => {
+    const dlg = previewDialogRef.current;
+    if (!dlg) return;
+    if (previewRow && !dlg.open) dlg.showModal();
+    else if (!previewRow && dlg.open) dlg.close();
+  }, [previewRow]);
 
   async function handlePublishAllDrafts() {
     setPublishing(true);
@@ -68,28 +79,73 @@ export function AdminQuestionsTable({ rows }: { rows: AdminQuestionRow[] }) {
         <QuestionStatusSelect questionId={r.id} currentStatus={r.status} />
       ),
     },
-  ];
-
-  return (
-    <AdminBulkTable
-      entity="questions"
-      caption="Daftar soal pada bank soal"
-      columns={columns}
-      rows={rows}
-      getRowId={(r) => r.id}
-      emptyTitle="Bank soal masih kosong"
-      emptyDescription="Tambahkan soal pertama melalui formulir di atas."
-      extraBulkActions={
+    {
+      key: "preview",
+      header: "Preview",
+      render: (r) => (
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          disabled={publishing}
-          onClick={() => void handlePublishAllDrafts()}
+          variant="ghost"
+          onClick={() => setPreviewRow(r)}
         >
-          {publishing ? "Memublikasikan..." : "Publikasikan Semua Draft"}
+          <Eye className="h-4 w-4" aria-hidden="true" />
+          Lihat
         </Button>
-      }
-    />
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <AdminBulkTable
+        entity="questions"
+        caption="Daftar soal pada bank soal"
+        columns={columns}
+        rows={rows}
+        getRowId={(r) => r.id}
+        emptyTitle="Bank soal masih kosong"
+        emptyDescription="Tambahkan soal pertama melalui formulir di atas."
+        extraBulkActions={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={publishing}
+            onClick={() => void handlePublishAllDrafts()}
+          >
+            {publishing ? "Memublikasikan..." : "Publikasikan Semua Draft"}
+          </Button>
+        }
+      />
+
+      <dialog
+        ref={previewDialogRef}
+        aria-labelledby={previewTitleId}
+        onCancel={(e) => {
+          e.preventDefault();
+          setPreviewRow(null);
+        }}
+        className="m-auto w-[min(92vw,36rem)] rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-xl"
+      >
+        <h1 id={previewTitleId} className="text-base font-bold text-slate-900">
+          Pratinjau Soal ({previewRow?.subtestType ?? "CASN"} · {previewRow?.topicName})
+        </h1>
+        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-800">
+          {previewRow?.stem}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <Badge variant="outline">
+            {previewRow
+              ? (DIFFICULTY_LABELS[previewRow.difficulty as QuestionDifficulty] ??
+                  previewRow.difficulty)
+              : ""}
+          </Badge>
+          <Button type="button" size="sm" onClick={() => setPreviewRow(null)}>
+            Tutup
+          </Button>
+        </div>
+      </dialog>
+    </>
   );
 }

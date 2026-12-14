@@ -20,6 +20,10 @@ export const questions = sqliteTable(
       { onDelete: "set null" },
     ),
     questionType: text("question_type").notNull().default("single_choice"),
+    renderMode: text("render_mode").notNull().default("text"),
+    renderPayloadJson: text("render_payload_json"),
+    caseGroupCode: text("case_group_code"),
+    tagsJson: text("tags_json"),
     difficulty: text("difficulty").notNull().default("medium"),
     stem: text("stem").notNull(),
     estimatedSeconds: integer("estimated_seconds").notNull().default(60),
@@ -61,6 +65,9 @@ export const questionOptions = sqliteTable(
       .notNull()
       .default(false),
     scoreWeight: integer("score_weight").notNull().default(0),
+    mediaId: text("media_id").references(() => questionMedia.id, {
+      onDelete: "set null",
+    }),
     orderIndex: integer("order_index").notNull().default(0),
   },
   (table) => [
@@ -79,6 +86,7 @@ export const questionExplanations = sqliteTable(
       .notNull()
       .references(() => questions.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
+    structuredJson: text("structured_json"),
     referenceNote: text("reference_note"),
     updatedAt: integer("updated_at").notNull(),
   },

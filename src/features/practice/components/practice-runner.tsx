@@ -8,6 +8,7 @@ import {
   Flag,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DynamicQuestionVisual } from "@/components/shared/dynamic-question-visual";
 import { ExplanationCard } from "@/components/shared/explanation-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,11 +27,13 @@ interface PracticeQuestion {
   stem: string;
   difficulty: string;
   questionType: string;
+  renderMode?: string;
+  renderPayloadJson?: string | null;
   estimatedSeconds: number;
   topicName: string;
   categoryName: string;
   subtestType: string | null;
-  options: Array<{ id: string; label: string; content: string }>;
+  options: Array<{ id: string; label: string; content: string; mediaId?: string | null }>;
   media: Array<{ id: string; altText: string; title: string }>;
 }
 
@@ -53,6 +56,7 @@ interface PracticeSummary {
   explanations: Array<{
     questionId: string;
     content: string;
+    structuredJson?: string | null;
     referenceNote?: string | null;
   }>;
 }
@@ -60,13 +64,17 @@ interface PracticeSummary {
 export function PracticeRunner({
   categories,
   topics,
+  initialTopicId = "",
+  initialSubtest = "",
 }: {
   categories: Array<{ id: string; name: string }>;
   topics: Array<{ id: string; categoryId: string; name: string }>;
+  initialTopicId?: string;
+  initialSubtest?: string;
 }) {
-  const [subtest, setSubtest] = useState("");
+  const [subtest, setSubtest] = useState(initialSubtest);
   const [categoryId, setCategoryId] = useState("");
-  const [topicId, setTopicId] = useState("");
+  const [topicId, setTopicId] = useState(initialTopicId);
   const [difficulty, setDifficulty] = useState("");
   const [feedbackMode, setFeedbackMode] = useState<"instant" | "end">("instant");
   const [count, setCount] = useState(10);
@@ -83,6 +91,7 @@ export function PracticeRunner({
         isCorrect: boolean;
         scoreWeight: number;
         explanation: string;
+        structuredJson?: string | null;
         referenceNote?: string | null;
       }
     >
@@ -179,6 +188,7 @@ export function PracticeRunner({
               isCorrect: boolean;
               scoreWeight: number;
               explanation: string;
+              structuredJson?: string | null;
               referenceNote?: string | null;
             } | null;
           };
@@ -321,23 +331,10 @@ export function PracticeRunner({
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {q.media.length > 0 ? (
-                    <div className="space-y-2">
-                      {q.media.map((m) => (
-                        <figure
-                          key={m.id}
-                          className="rounded-md border border-slate-200 bg-slate-50 p-3"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`/api/media/${m.id}`}
-                            alt={m.altText}
-                            className="mx-auto max-h-64 object-contain"
-                          />
-                        </figure>
-                      ))}
-                    </div>
-                  ) : null}
+                  <DynamicQuestionVisual
+                    renderPayloadJson={q.renderPayloadJson}
+                    media={q.media}
+                  />
 
                   <p className="text-base leading-relaxed text-slate-900">
                     {q.stem}
@@ -370,6 +367,7 @@ export function PracticeRunner({
                   {exp ? (
                     <ExplanationCard
                       content={exp.content}
+                      structuredJson={exp.structuredJson}
                       referenceNote={exp.referenceNote}
                     />
                   ) : null}
@@ -597,23 +595,10 @@ export function PracticeRunner({
           </CardHeader>
 
           <CardContent className="space-y-5 pt-5">
-            {current.media.length > 0 ? (
-              <div className="space-y-3">
-                {current.media.map((m) => (
-                  <figure
-                    key={m.id}
-                    className="rounded-md border border-slate-200 bg-slate-50 p-3"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/media/${m.id}`}
-                      alt={m.altText}
-                      className="mx-auto max-h-64 object-contain"
-                    />
-                  </figure>
-                ))}
-              </div>
-            ) : null}
+            <DynamicQuestionVisual
+              renderPayloadJson={current.renderPayloadJson}
+              media={current.media}
+            />
 
             <p className="whitespace-pre-line text-base leading-relaxed text-slate-900">
               {current.stem}
@@ -645,9 +630,19 @@ export function PracticeRunner({
                     <span className="font-semibold text-slate-900">
                       {opt.label}.
                     </span>
-                    <span className="text-sm leading-relaxed text-slate-800">
-                      {opt.content}
-                    </span>
+                    <div className="space-y-2 text-sm leading-relaxed text-slate-800">
+                      <span>{opt.content}</span>
+                      {opt.mediaId ? (
+                        <div>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/media/${opt.mediaId}`}
+                            alt={`Gambar opsi ${opt.label}`}
+                            className="max-h-28 rounded border border-slate-200 bg-white p-1 object-contain"
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                   </label>
                 );
               })}
@@ -662,6 +657,7 @@ export function PracticeRunner({
                 </Badge>
                 <ExplanationCard
                   content={fb.explanation}
+                  structuredJson={fb.structuredJson}
                   referenceNote={fb.referenceNote}
                 />
               </div>

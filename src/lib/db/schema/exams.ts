@@ -19,6 +19,16 @@ export const examPackages = sqliteTable(
     description: text("description"),
     durationSeconds: integer("duration_seconds").notNull().default(6000),
     scoringConfigJson: text("scoring_config_json").notNull(),
+    passingGradeConfigJson: text("passing_grade_config_json"),
+    regulationStatus: text("regulation_status")
+      .notNull()
+      .default("official_2026"),
+    shuffleQuestions: integer("shuffle_questions", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    shuffleOptions: integer("shuffle_options", { mode: "boolean" })
+      .notNull()
+      .default(false),
     status: text("status").notNull().default("draft"),
     isDefaultCasn: integer("is_default_casn", { mode: "boolean" })
       .notNull()
@@ -99,6 +109,7 @@ export const examSessions = sqliteTable(
     serverDeadlineAt: integer("server_deadline_at").notNull(),
     submittedAt: integer("submitted_at"),
     lastQuestionIndex: integer("last_question_index").notNull().default(0),
+    questionOrderJson: text("question_order_json"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },

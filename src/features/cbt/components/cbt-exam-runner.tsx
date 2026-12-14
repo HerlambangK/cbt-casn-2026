@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { DynamicQuestionVisual } from "@/components/shared/dynamic-question-visual";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +21,8 @@ export interface ActiveCbtQuestion {
   questionId: string;
   stem: string;
   questionType: string;
+  renderMode?: string;
+  renderPayloadJson?: string | null;
   difficulty: string;
   subtest: string;
   orderIndex: number;
@@ -27,6 +30,7 @@ export interface ActiveCbtQuestion {
     id: string;
     label: string;
     content: string;
+    mediaId?: string | null;
     orderIndex: number;
   }>;
   media: Array<{
@@ -317,23 +321,10 @@ export function CbtExamRunner({
           </CardHeader>
 
           <CardContent className="space-y-6 pt-5">
-            {currentQuestion.media.length > 0 ? (
-              <div className="space-y-3">
-                {currentQuestion.media.map((m) => (
-                  <figure
-                    key={m.id}
-                    className="rounded-md border border-slate-200 bg-slate-50 p-3"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/media/${m.id}`}
-                      alt={m.altText}
-                      className="mx-auto max-h-64 object-contain"
-                    />
-                  </figure>
-                ))}
-              </div>
-            ) : null}
+            <DynamicQuestionVisual
+              renderPayloadJson={currentQuestion.renderPayloadJson}
+              media={currentQuestion.media}
+            />
 
             <p className="whitespace-pre-line text-base leading-relaxed text-slate-900">
               {currentQuestion.stem}
@@ -366,9 +357,19 @@ export function CbtExamRunner({
                     <span className="font-semibold text-slate-900">
                       {opt.label}.
                     </span>
-                    <span className="text-sm leading-relaxed text-slate-800">
-                      {opt.content}
-                    </span>
+                    <div className="space-y-2 text-sm leading-relaxed text-slate-800">
+                      <span>{opt.content}</span>
+                      {opt.mediaId ? (
+                        <div>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/media/${opt.mediaId}`}
+                            alt={`Gambar opsi ${opt.label}`}
+                            className="max-h-28 rounded border border-slate-200 bg-white p-1 object-contain"
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                   </label>
                 );
               })}

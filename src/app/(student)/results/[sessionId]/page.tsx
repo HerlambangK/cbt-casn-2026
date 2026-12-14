@@ -1,12 +1,14 @@
 import { and, asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DynamicQuestionVisual } from "@/components/shared/dynamic-question-visual";
 import { ExplanationCard } from "@/components/shared/explanation-card";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DIFFICULTY_LABELS, type QuestionDifficulty } from "@/constants/enums";
+import { evaluatePassingGrade } from "@/features/cbt/services/passing-grade";
 import type { BreakdownEntry } from "@/features/cbt/services/scoring";
 import { requirePageSession } from "@/lib/auth/guards";
 import { db } from "@/lib/db/client";
@@ -22,6 +24,7 @@ import {
   questionTimeTracking,
   userAnswers,
 } from "@/lib/db/schema";
+import { parsePassingGradeConfig } from "@/lib/validations/question-content";
 
 function safeParseBreakdown(json: string): BreakdownEntry[] {
   try {
@@ -57,7 +60,10 @@ export default async function ResultDetailPage({
       .where(eq(examResults.examSessionId, session.id))
       .limit(1),
     db
-      .select({ title: examPackages.title })
+      .select({
+        title: examPackages.title,
+        passingGradeConfigJson: examPackages.passingGradeConfigJson,
+      })
       .from(examPackages)
       .where(eq(examPackages.id, session.examPackageId))
       .limit(1),
@@ -72,6 +78,7 @@ export default async function ResultDetailPage({
       .select({
         questionId: questions.id,
         stem: questions.stem,
+        renderPayloadJson: questions.renderPayloadJson,
         difficulty: questions.difficulty,
         estimatedSeconds: questions.estimatedSeconds,
         subtest: examQuestions.subtest,
@@ -131,6 +138,12 @@ export default async function ResultDetailPage({
 
   const categoryBreakdown = safeParseBreakdown(result.categoryBreakdownJson);
   const difficultyBreakdown = safeParseBreakdown(result.difficultyBreakdownJson);
+  const subtestBreakdown = safeParseBreakdown(result.subtestBreakdownJson);
+  const passingGrade = evaluatePassingGrade(
+    subtestBreakdown,
+    result.totalScore,
+    parsePassingGradeConfig(pkg?.passingGradeConfigJson),
+  );
 
   return (
     <PageContainer>
@@ -189,6 +202,46 @@ export default async function ResultDetailPage({
           </CardHeader>
         </Card>
       </div>
+
+      {/* Passing Grade Evaluation */}
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle>Evaluasi Nilai Ambang Batas ({passingGrade.trackLabel})</CardTitle>
+            <p className="mt-1 text-xs text-slate-500">
+              Acuan: {passingGrade.regulationReference}
+            </p>
+          </div>
+          <Badge variant={passingGrade.passedAll ? "success" : "warning"}>
+            {passingGrade.passedAll
+              ? "Memenuhi Ambang Batas"
+              : "Belum Memenuhi Ambang Batas"}
+          </Badge>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          {passingGrade.subtests
+            .filter((s) => s.presentInExam)
+            .map((s) => (
+              <div
+                key={s.subtest}
+                className="flex items-center justify-between rounded-md border border-slate-200 px-3 py-2.5 text-sm"
+              >
+                <div>
+                  <p className="font-semibold text-slate-900">{s.subtest}</p>
+                  <p className="text-xs text-slate-500">
+                    Minimal NAB: {s.minRequired}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-slate-900">{s.score}</p>
+                  <Badge variant={s.passed ? "success" : "destructive"}>
+                    {s.passed ? "Lolos" : "Kurang"}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+        </CardContent>
+      </Card>
 
       {/* Breakdowns */}
       <div className="grid gap-4 md:grid-cols-2">
@@ -281,23 +334,10 @@ export default async function ResultDetailPage({
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {qMedia.length > 0 ? (
-                  <div className="space-y-2">
-                    {qMedia.map((m) => (
-                      <figure
-                        key={m.id}
-                        className="rounded-md border border-slate-200 bg-slate-50 p-3"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`/api/media/${m.id}`}
-                          alt={m.altText}
-                          className="mx-auto max-h-64 object-contain"
-                        />
-                      </figure>
-                    ))}
-                  </div>
-                ) : null}
+                <DynamicQuestionVisual
+                  renderPayloadJson={q.renderPayloadJson}
+                  media={qMedia}
+                />
                 <p className="text-sm leading-relaxed text-slate-900">{q.stem}</p>
                 <div className="space-y-1.5 text-sm">
                   {opts.map((o) => (
@@ -323,6 +363,7 @@ export default async function ResultDetailPage({
                 {exp ? (
                   <ExplanationCard
                     content={exp.content}
+                    structuredJson={exp.structuredJson}
                     referenceNote={exp.referenceNote}
                   />
                 ) : null}

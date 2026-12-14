@@ -1,3 +1,4 @@
+import { ArrowRight, Target } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
@@ -5,6 +6,10 @@ import { RichContentRenderer } from "@/components/shared/rich-content-renderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  REGULATION_STATUS_LABELS,
+  type RegulationStatus,
+} from "@/constants/enums";
 import { MaterialActions } from "@/features/materials/components/material-actions";
 import { getPublishedMaterialBySlug } from "@/features/materials/repositories/materials-repository";
 import { requirePageSession } from "@/lib/auth/guards";
@@ -75,10 +80,15 @@ export default async function MaterialDetailPage({
 
         {/* Konten Bacaan */}
         <article className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 leading-relaxed text-slate-800">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {detail.material.subtestType ? (
               <Badge>{detail.material.subtestType}</Badge>
             ) : null}
+            <Badge variant="outline">
+              {REGULATION_STATUS_LABELS[
+                detail.material.regulationStatus as RegulationStatus
+              ] ?? detail.material.regulationStatus}
+            </Badge>
             <Badge variant="secondary">Progress: {detail.readProgress}%</Badge>
           </div>
 
@@ -92,6 +102,30 @@ export default async function MaterialDetailPage({
               <RichContentRenderer content={sec.content} />
             </section>
           ))}
+
+          {detail.material.sourceCitation ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <span className="font-semibold text-slate-800">Referensi Sumber:</span>{" "}
+              {detail.material.sourceCitation}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+            <Link href={`/practice?topicId=${detail.material.topicId}`}>
+              <Button variant="secondary">
+                <Target className="h-4 w-4" aria-hidden="true" />
+                Latihan Soal Topik Ini
+              </Button>
+            </Link>
+            {detail.nextMaterial ? (
+              <Link href={`/materials/${detail.nextMaterial.slug}`}>
+                <Button>
+                  Materi Berikutnya
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </Link>
+            ) : null}
+          </div>
         </article>
       </div>
     </PageContainer>

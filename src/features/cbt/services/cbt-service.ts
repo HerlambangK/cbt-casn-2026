@@ -1,9 +1,10 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { parseScoringConfig } from "@/config/scoring";
 import type { CasnSubtest, QuestionDifficulty, QuestionType } from "@/constants/enums";
 import { db } from "@/lib/db/client";
 import {
   examPackages,
+  examQuestions,
   examResults,
   examSessions,
   questionTimeTracking,
@@ -54,6 +55,24 @@ export async function startOrResumeExamSession(
   const sessionId = createId();
   const serverDeadlineAt = now + pkg.durationSeconds * 1000;
 
+  let questionOrderJson: string | null = null;
+  if (pkg.shuffleQuestions) {
+    const qIds = await db
+      .select({ questionId: examQuestions.questionId })
+      .from(examQuestions)
+      .where(eq(examQuestions.examPackageId, pkg.id))
+      .orderBy(asc(examQuestions.orderIndex));
+
+    const arr = qIds.map((q) => q.questionId);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i]!;
+      arr[i] = arr[j]!;
+      arr[j] = tmp;
+    }
+    questionOrderJson = JSON.stringify(arr);
+  }
+
   await db.insert(examSessions).values({
     id: sessionId,
     userId,
@@ -62,6 +81,7 @@ export async function startOrResumeExamSession(
     startedAt: now,
     serverDeadlineAt,
     lastQuestionIndex: 0,
+    questionOrderJson,
     createdAt: now,
     updatedAt: now,
   });
@@ -106,8 +126,20 @@ export async function getActiveExamSessionPayload(
     .where(eq(examPackages.id, session.examPackageId))
     .limit(1);
 
+  let orderedIds: string[] | null = null;
+  if (session.questionOrderJson) {
+    try {
+      const parsed: unknown = JSON.parse(session.questionOrderJson);
+      if (Array.isArray(parsed)) {
+        orderedIds = parsed.filter((x): x is string => typeof x === "string");
+      }
+    } catch {
+      orderedIds = null;
+    }
+  }
+
   const [questionsList, { answers }] = await Promise.all([
-    getActiveExamQuestionsWithoutKeys(session.examPackageId),
+    getActiveExamQuestionsWithoutKeys(session.examPackageId, orderedIds),
     getSessionAnswersAndTiming("exam", session.id, userId),
   ]);
 

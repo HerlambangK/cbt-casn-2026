@@ -58,6 +58,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         stem: questions.stem,
         difficulty: questions.difficulty,
         questionType: questions.questionType,
+        renderMode: questions.renderMode,
+        renderPayloadJson: questions.renderPayloadJson,
         estimatedSeconds: questions.estimatedSeconds,
         topicName: topics.name,
         categoryName: categories.name,
@@ -84,6 +86,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           questionId: questionOptions.questionId,
           label: questionOptions.label,
           content: questionOptions.content,
+          mediaId: questionOptions.mediaId,
           orderIndex: questionOptions.orderIndex,
         })
         .from(questionOptions)

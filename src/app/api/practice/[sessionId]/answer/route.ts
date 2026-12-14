@@ -124,6 +124,7 @@ export async function POST(
         db
           .select({
             content: questionExplanations.content,
+            structuredJson: questionExplanations.structuredJson,
             referenceNote: questionExplanations.referenceNote,
           })
           .from(questionExplanations)
@@ -138,6 +139,7 @@ export async function POST(
             isCorrect: Boolean(selectedOpt?.isCorrect),
             scoreWeight: selectedOpt?.scoreWeight ?? 0,
             explanation: explanation?.content ?? "",
+            structuredJson: explanation?.structuredJson ?? null,
             referenceNote: explanation?.referenceNote ?? null,
           },
         },

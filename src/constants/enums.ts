@@ -9,6 +9,22 @@ export const CONTENT_STATUSES = [
 
 export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 
+export const REGULATION_STATUSES = [
+  "official_2026",
+  "previous_reg",
+  "enrichment",
+  "prediction",
+] as const;
+
+export type RegulationStatus = (typeof REGULATION_STATUSES)[number];
+
+export const REGULATION_STATUS_LABELS: Record<RegulationStatus, string> = {
+  official_2026: "Ketentuan Resmi 2026 (KepmenPANRB 674/2026)",
+  previous_reg: "Acuan Regulasi Sebelumnya",
+  enrichment: "Materi Pengayaan",
+  prediction: "Prediksi & Pola Latihan",
+};
+
 export const QUESTION_DIFFICULTIES = [
   "easy",
   "medium",
@@ -22,7 +38,7 @@ export const DIFFICULTY_LABELS: Record<QuestionDifficulty, string> = {
   easy: "Mudah",
   medium: "Sedang",
   hard: "Sulit",
-  very_hard: "Sangat Sulit",
+  very_hard: "Sangat Sulit (HOTS)",
 };
 
 export const QUESTION_TYPES = [
@@ -31,6 +47,28 @@ export const QUESTION_TYPES = [
 ] as const;
 
 export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+export const QUESTION_RENDER_MODES = [
+  "text",
+  "numerical",
+  "image",
+  "figural",
+  "chart",
+  "table",
+  "diagram",
+  "case",
+] as const;
+
+export type QuestionRenderMode = (typeof QUESTION_RENDER_MODES)[number];
+
+export const QUESTION_TAGS = [
+  "often_tested",
+  "hots",
+  "case_study",
+  "visual",
+] as const;
+
+export type QuestionTag = (typeof QUESTION_TAGS)[number];
 
 export const CASN_SUBTESTS = ["TWK", "TIU", "TKP"] as const;
 export type CasnSubtest = (typeof CASN_SUBTESTS)[number];

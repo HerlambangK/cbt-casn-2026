@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import {
+  REGULATION_STATUS_LABELS,
+  type RegulationStatus,
+} from "@/constants/enums";
+import {
   listCategoriesAndTopics,
   listPublishedMaterials,
 } from "@/features/materials/repositories/materials-repository";
@@ -76,6 +80,11 @@ export default async function MaterialsPage({
                     <Badge>{item.subtestType}</Badge>
                   ) : null}
                   <Badge variant="outline">{item.topicName}</Badge>
+                  <Badge variant="secondary">
+                    {REGULATION_STATUS_LABELS[
+                      item.regulationStatus as RegulationStatus
+                    ] ?? item.regulationStatus}
+                  </Badge>
                   {item.readProgress === 100 ? (
                     <Badge variant="success">Selesai</Badge>
                   ) : null}

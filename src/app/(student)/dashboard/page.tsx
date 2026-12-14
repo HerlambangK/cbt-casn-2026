@@ -117,9 +117,29 @@ export default async function StudentDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Rekomendasi Materi Dipelajari</CardTitle>
+            <CardTitle>Analisis Kompetensi &amp; Rekomendasi Belajar</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {stats.competencyBreakdown.length > 0 ? (
+              <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs">
+                <p className="font-semibold text-slate-800">
+                  Rekomendasi Berbasis Data Pengerjaan Anda:
+                </p>
+                <p className="text-slate-700">
+                  Fokus pendalaman pada{" "}
+                  <strong>{stats.competencyBreakdown[0]?.topicName}</strong>{" "}
+                  (akurasi {stats.competencyBreakdown[0]?.accuracyPercent}% dari{" "}
+                  {stats.competencyBreakdown[0]?.total} soal).
+                </p>
+                <Link
+                  href={`/practice?topicId=${stats.competencyBreakdown[0]?.topicId}`}
+                  className="inline-block font-semibold text-blue-900 hover:underline"
+                >
+                  Latihan ulang topik ini →
+                </Link>
+              </div>
+            ) : null}
+
             {stats.recommendedMaterials.length === 0 ? (
               <p className="text-sm text-slate-600">
                 Belum ada materi yang dipublikasikan.

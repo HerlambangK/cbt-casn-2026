@@ -1,5 +1,6 @@
 import { desc, isNull } from "drizzle-orm";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { AdminExamPackageForm } from "@/features/cbt/components/admin-exam-package-form";
 import { AdminExamPackagesTable } from "@/features/cbt/components/admin-exam-packages-table";
 import { db } from "@/lib/db/client";
 import { examPackages } from "@/lib/db/schema";
@@ -24,6 +25,7 @@ export default async function AdminExamPackagesPage() {
         title="Paket Ujian CBT"
         description="Daftar paket simulasi CBT dan konfigurasi penilaian CASN."
       />
+      <AdminExamPackageForm />
       <AdminExamPackagesTable rows={rows} />
     </PageContainer>
   );

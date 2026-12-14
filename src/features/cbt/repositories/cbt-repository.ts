@@ -23,6 +23,8 @@ export async function listPublishedExamPackages() {
       description: examPackages.description,
       durationSeconds: examPackages.durationSeconds,
       isDefaultCasn: examPackages.isDefaultCasn,
+      regulationStatus: examPackages.regulationStatus,
+      shuffleQuestions: examPackages.shuffleQuestions,
     })
     .from(examPackages)
     .where(and(eq(examPackages.status, "published"), isNull(examPackages.deletedAt)))
@@ -60,12 +62,17 @@ export async function getExamSessionForUser(sessionId: string, userId: string) {
  * Queries questions and options for an ACTIVE CBT session.
  * SECURITY: Intentionally omits `isCorrect`, `scoreWeight`, and `questionExplanations`.
  */
-export async function getActiveExamQuestionsWithoutKeys(examPackageId: string) {
+export async function getActiveExamQuestionsWithoutKeys(
+  examPackageId: string,
+  orderedIds?: string[] | null,
+) {
   const rows = await db
     .select({
       questionId: questions.id,
       stem: questions.stem,
       questionType: questions.questionType,
+      renderMode: questions.renderMode,
+      renderPayloadJson: questions.renderPayloadJson,
       difficulty: questions.difficulty,
       subtest: examQuestions.subtest,
       orderIndex: examQuestions.orderIndex,
@@ -83,6 +90,7 @@ export async function getActiveExamQuestionsWithoutKeys(examPackageId: string) {
       questionId: questionOptions.questionId,
       label: questionOptions.label,
       content: questionOptions.content,
+      mediaId: questionOptions.mediaId,
       orderIndex: questionOptions.orderIndex,
     })
     .from(questionOptions)
@@ -106,11 +114,22 @@ export async function getActiveExamQuestionsWithoutKeys(examPackageId: string) {
       ),
     );
 
-  return rows.map((q) => ({
+  const enriched = rows.map((q) => ({
     ...q,
     options: allOptions.filter((o) => o.questionId === q.questionId),
     media: allMedia.filter((m) => m.questionId === q.questionId),
   }));
+
+  if (orderedIds && orderedIds.length > 0) {
+    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+    enriched.sort(
+      (a, b) =>
+        (orderMap.get(a.questionId) ?? a.orderIndex) -
+        (orderMap.get(b.questionId) ?? b.orderIndex),
+    );
+  }
+
+  return enriched;
 }
 
 export async function getSessionAnswersAndTiming(

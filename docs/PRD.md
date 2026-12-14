@@ -52,20 +52,18 @@ Seluruh metrik wajib dihitung dari data aktual database (dilarang menampilkan an
 
 ### 3.2 Learning Materials
 - Hierarki terstruktur: **Kategori → Subkategori → Topik → Subtopik → Materi → Bagian Materi (Sections)**.
-- Artikel pembelajaran online berbasis *rich text content* yang mendukung gambar, tabel, diagram, dan ilustrasi.
-- Daftar isi otomatis (*table of contents*) yang diturunkan dari struktur heading/section materi.
-- Pelacakan progress membaca per materi per pengguna.
-- Fitur *bookmark* materi untuk akses cepat.
-- Pencarian materi berdasarkan kata kunci, kategori, dan topik.
+- Klasifikasi status acuan materi: `Ketentuan Resmi 2026 (KepmenPANRB No. 674/2026)`, `Acuan Regulasi Sebelumnya (KepmenPANRB No. 321/2024)`, `Materi Pengayaan`, dan `Prediksi & Pola Latihan`.
+- Artikel pembelajaran online berbasis *rich text content* yang mendukung gambar, tabel, diagram, rumus, dan ilustrasi.
+- Daftar isi otomatis (*table of contents*), navigasi **Materi Berikutnya**, serta tombol **Latihan Soal Topik Ini** langsung dari halaman materi.
+- Pelacakan progress membaca, *bookmark*, dan pencarian materi.
 
 ### 3.3 Question Bank
-- CRUD soal lengkap dengan validasi skema.
-- Klasifikasi: Kategori, Topik, Tingkat Kesulitan (`Mudah`, `Sedang`, `Sulit`, `Sangat Sulit`), dan Jenis Soal (Pilihan Ganda standar, Pilihan Ganda berbobot seperti TKP, dsb.).
-- Pilihan jawaban, kunci jawaban (atau bobot per opsi sesuai konfigurasi jenis soal), dan pembahasan lengkap.
-- Metadata sumber referensi (termasuk referensi dokumen PDF & nomor halaman jika berasal dari import).
-- Lampiran gambar soal (terhubung ke *Question Image Studio*).
+- CRUD soal lengkap dengan **Dynamic Question Renderer**: teks, numerik/rumus, gambar/SVG (termasuk opsi bergambar), figural, grafik Recharts (`chart`), tabel terstruktur (`table`), dan studi kasus multi-soal (`case`).
+- Klasifikasi: Kategori, Topik, Tingkat Kesulitan (`Mudah`, `Sedang`, `Sulit`, `Sangat Sulit`), dan Jenis Soal (`single_choice`, `weighted_choice` TKP 1–5).
+- Pembahasan terstruktur 7 komponen (`Jawaban`, `Konsep`, `Cara Berpikir`, `Langkah Penyelesaian`, `Trik Cepat`, `Jebakan`, `Analisis Opsi`) + metadata sumber referensi.
+- Import/Export massal JSON dengan preview, deteksi duplikat, dan laporan error.
 - Siklus status konten: `Draft`, `Review`, `Revision`, `Approved`, `Published`, `Archived`.
-- **Aturan Integritas Konten:** Label seperti *"sering keluar"* hanya boleh diberikan apabila terdapat bukti atau referensi sumber yang tercatat dan dapat dipertanggungjawabkan, bukan asumsi AI.
+- **Aturan Integritas Konten:** Label seperti *"sering keluar"* (`often_tested`) hanya boleh diberikan apabila terdapat bukti atau referensi sumber yang tercatat dan dapat dipertanggungjawabkan, bukan asumsi AI.
 
 ### 3.4 Practice / Latihan Soal
 - Filter konfigurasi latihan: Kategori, Topik, Tingkat Kesulitan, dan Jumlah Soal.

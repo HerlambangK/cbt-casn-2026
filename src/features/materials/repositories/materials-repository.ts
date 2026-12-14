@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, like, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, like, ne, or } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   bookmarks,
@@ -34,9 +34,12 @@ export async function listPublishedMaterials(params: {
   return db
     .select({
       id: materials.id,
+      topicId: materials.topicId,
       title: materials.title,
       slug: materials.slug,
       summary: materials.summary,
+      regulationStatus: materials.regulationStatus,
+      sourceCitation: materials.sourceCitation,
       estimatedReadMinutes: materials.estimatedReadMinutes,
       topicName: topics.name,
       categoryName: categories.name,
@@ -55,17 +58,20 @@ export async function listPublishedMaterials(params: {
       ),
     )
     .where(and(...conditions))
-    .orderBy(desc(materials.publishedAt));
+    .orderBy(asc(categories.orderIndex), asc(materials.orderIndex), desc(materials.publishedAt));
 }
 
 export async function getPublishedMaterialBySlug(slug: string, userId: string) {
   const [material] = await db
     .select({
       id: materials.id,
+      topicId: materials.topicId,
       title: materials.title,
       slug: materials.slug,
       summary: materials.summary,
       content: materials.content,
+      regulationStatus: materials.regulationStatus,
+      sourceCitation: materials.sourceCitation,
       estimatedReadMinutes: materials.estimatedReadMinutes,
       publishedAt: materials.publishedAt,
       topicName: topics.name,
@@ -86,7 +92,7 @@ export async function getPublishedMaterialBySlug(slug: string, userId: string) {
 
   if (!material) return null;
 
-  const [sections, [bookmark]] = await Promise.all([
+  const [sections, [bookmark], [nextMaterial]] = await Promise.all([
     db
       .select({
         id: materialSections.id,
@@ -108,6 +114,21 @@ export async function getPublishedMaterialBySlug(slug: string, userId: string) {
         and(eq(bookmarks.materialId, material.id), eq(bookmarks.userId, userId)),
       )
       .limit(1),
+    db
+      .select({
+        slug: materials.slug,
+        title: materials.title,
+      })
+      .from(materials)
+      .where(
+        and(
+          eq(materials.status, "published"),
+          isNull(materials.deletedAt),
+          ne(materials.id, material.id),
+        ),
+      )
+      .orderBy(asc(materials.orderIndex), desc(materials.publishedAt))
+      .limit(1),
   ]);
 
   return {
@@ -115,6 +136,7 @@ export async function getPublishedMaterialBySlug(slug: string, userId: string) {
     sections,
     isBookmarked: Boolean(bookmark),
     readProgress: bookmark?.lastReadProgressPercent ?? 0,
+    nextMaterial: nextMaterial ?? null,
   };
 }
 

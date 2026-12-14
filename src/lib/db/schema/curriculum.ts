@@ -115,6 +115,11 @@ export const materials = sqliteTable(
     summary: text("summary"),
     content: text("content").notNull(),
     status: text("status").notNull().default("draft"),
+    regulationStatus: text("regulation_status")
+      .notNull()
+      .default("official_2026"),
+    sourceCitation: text("source_citation"),
+    orderIndex: integer("order_index").notNull().default(0),
     estimatedReadMinutes: integer("estimated_read_minutes").notNull().default(5),
     createdBy: text("created_by")
       .notNull()

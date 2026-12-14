@@ -96,10 +96,10 @@ erDiagram
 | Kelompok Domain | Tabel | Unique Constraints & Indexing Penting |
 | :--- | :--- | :--- |
 | **Auth & RBAC** | `users`, `roles` (`user_roles`), `permissions` (`role_permissions`) | Unique `users.email`, `roles.name`, `permissions.code`; Composite PK pada `user_roles(userId, roleId)` dan `role_permissions(roleId, permissionId)`. |
-| **Kurikulum & Materi** | `categories`, `topics`, `materials`, `material_sections`, `bookmarks` | Unique `slug` per parent; Index `(status, topicId)` pada `materials`; Composite unique `(userId, materialId)` pada `bookmarks`. |
+| **Kurikulum & Materi** | `categories`, `topics`, `materials` (`regulationStatus`, `sourceCitation`), `material_sections`, `bookmarks` | Unique `slug` per parent; Index `(status, topicId)` pada `materials`; Composite unique `(userId, materialId)` pada `bookmarks`. |
 | **Sumber PDF** | `source_documents`, `source_references` | Index `source_documents(uploadedBy, createdAt)`; Index `source_references(sourceDocumentId, pageNumber)` untuk pelacakan halaman. |
-| **Bank Soal & Media** | `questions`, `question_options`, `question_explanations`, `question_media` | Index `(status, topicId, difficulty)` pada `questions`; Index `question_options(questionId, orderIndex)`; Index `question_media(questionId, mediaType)`. |
-| **Paket Ujian** | `exam_packages`, `exam_questions` | Unique `exam_packages.slug`; Composite unique `(examPackageId, questionId)` dan index `(examPackageId, orderIndex)` pada `exam_questions`. |
+| **Bank Soal & Media** | `questions` (`renderMode`, `renderPayloadJson`, `caseGroupCode`), `question_options` (`mediaId`), `question_explanations` (`structuredJson`), `question_media` | Index `(status, topicId, difficulty)` pada `questions`; Index `question_options(questionId, orderIndex)`; Index `question_media(questionId, mediaType)`. |
+| **Paket Ujian** | `exam_packages` (`shuffleQuestions`, `passingGradeConfigJson`), `exam_questions` | Unique `exam_packages.slug`; Composite unique `(examPackageId, questionId)` dan index `(examPackageId, orderIndex)` pada `exam_questions`. |
 | **Sesi Belajar & CBT** | `practice_sessions`, `exam_sessions`, `user_answers`, `question_time_tracking`, `exam_results` | Index `exam_sessions(userId, status, serverDeadlineAt)`; Composite unique `(sessionType, sessionId, questionId)` pada `user_answers` (menjamin autosave idempoten); Unique `exam_results.examSessionId` (mencegah double scoring). |
 | **Governance** | `audit_logs` | Index `(entityType, entityId, createdAt)` dan `actorId` untuk penelusuran perubahan konten & aksi sensitif. |
 

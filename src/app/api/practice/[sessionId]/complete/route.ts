@@ -124,6 +124,7 @@ export async function POST(
         explanations: explanations.map((e) => ({
           questionId: e.questionId,
           content: e.content,
+          structuredJson: e.structuredJson,
           referenceNote: e.referenceNote,
         })),
       },

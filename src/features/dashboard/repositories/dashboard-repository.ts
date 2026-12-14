@@ -2,12 +2,15 @@ import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   bookmarks,
+  categories,
   examResults,
   examSessions,
   materials,
   practiceSessions,
+  questionOptions,
   questions,
   questionTimeTracking,
+  topics,
   userAnswers,
   users,
 } from "@/lib/db/schema";
@@ -86,6 +89,46 @@ export async function getStudentDashboardStats(userId: string) {
       .limit(3),
   ]);
 
+  // Real competency accuracy per topic from actual userAnswers
+  const answeredByTopic = await db
+    .select({
+      topicId: topics.id,
+      topicName: topics.name,
+      subtest: categories.subtestType,
+      isCorrect: questionOptions.isCorrect,
+    })
+    .from(userAnswers)
+    .innerJoin(questions, eq(userAnswers.questionId, questions.id))
+    .innerJoin(topics, eq(questions.topicId, topics.id))
+    .innerJoin(categories, eq(topics.categoryId, categories.id))
+    .leftJoin(questionOptions, eq(userAnswers.selectedOptionId, questionOptions.id))
+    .where(eq(userAnswers.userId, userId));
+
+  const topicStatsMap = new Map<
+    string,
+    { topicId: string; topicName: string; subtest: string; total: number; correct: number }
+  >();
+  for (const row of answeredByTopic) {
+    const entry = topicStatsMap.get(row.topicId) ?? {
+      topicId: row.topicId,
+      topicName: row.topicName,
+      subtest: row.subtest ?? "CASN",
+      total: 0,
+      correct: 0,
+    };
+    entry.total += 1;
+    if (row.isCorrect) entry.correct += 1;
+    topicStatsMap.set(row.topicId, entry);
+  }
+
+  const competencyBreakdown = Array.from(topicStatsMap.values())
+    .map((entry) => ({
+      ...entry,
+      accuracyPercent:
+        entry.total > 0 ? Math.round((entry.correct / entry.total) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => a.accuracyPercent - b.accuracyPercent);
+
   return {
     totalPracticeSessions: practiceAgg?.total ?? 0,
     totalAnsweredQuestions: answerAgg?.total ?? 0,
@@ -96,6 +139,7 @@ export async function getStudentDashboardStats(userId: string) {
     materialsCompleted: materialCompleted?.total ?? 0,
     recentExams,
     recommendedMaterials,
+    competencyBreakdown,
   };
 }
 
