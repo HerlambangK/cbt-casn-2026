@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DataTable, type TableColumn } from "@/components/shared/data-table";
@@ -90,6 +91,17 @@ export function PdfImportClient({
         <Badge variant={r.needsOcr ? "warning" : "success"}>
           {r.needsOcr ? "Perlu OCR / Verifikasi" : "Teks Terekstrak"}
         </Badge>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Aksi",
+      render: (r) => (
+        <Link href={`/admin/pdf-import/${r.id}`}>
+          <Button size="sm" variant="outline">
+            Lihat / Jadikan Materi
+          </Button>
+        </Link>
       ),
     },
   ];
