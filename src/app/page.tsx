@@ -2,10 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { getOptionalSessionActor } from "@/lib/auth/guards";
-import { ensureSeedData } from "@/lib/db/seed";
 
 export default async function HomePage() {
-  await ensureSeedData();
   const actor = await getOptionalSessionActor();
   if (actor) {
     redirect("/dashboard");

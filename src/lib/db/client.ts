@@ -1,5 +1,5 @@
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
+import { createClient } from "@libsql/client/web";
+import { drizzle } from "drizzle-orm/libsql/web";
 import { getServerEnv } from "@/config/env";
 import * as schema from "./schema";
 
@@ -9,9 +9,6 @@ const client = createClient({
   url: env.TURSO_CONNECTION_URL,
   authToken: env.TURSO_AUTH_TOKEN || undefined,
 });
-
-// Ensure SQLite foreign keys are enforced on libSQL connections.
-void client.execute("PRAGMA foreign_keys = ON;");
 
 export const db = drizzle(client, { schema });
 export type Database = typeof db;

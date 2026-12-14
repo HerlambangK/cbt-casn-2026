@@ -40,3 +40,6 @@ yarn-error.log*
 /local.db-wal
 /storage/
 *.tsbuildinfo
+
+# Local Netlify folder
+.netlify
