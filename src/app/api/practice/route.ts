@@ -2,13 +2,16 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  CASN_SUBTESTS,
   PRACTICE_FEEDBACK_MODES,
   QUESTION_DIFFICULTIES,
 } from "@/constants/enums";
 import { requireSessionActor } from "@/lib/auth/guards";
 import { db } from "@/lib/db/client";
 import {
+  categories,
   practiceSessions,
+  questionMedia,
   questionOptions,
   questions,
   topics,
@@ -18,11 +21,12 @@ import { NotFoundError } from "@/lib/utils/errors";
 import { createId } from "@/lib/utils/id";
 
 const createPracticeSchema = z.object({
+  subtest: z.enum(CASN_SUBTESTS).optional(),
   categoryId: z.string().optional(),
   topicId: z.string().optional(),
   difficulty: z.enum(QUESTION_DIFFICULTIES).optional(),
   feedbackMode: z.enum(PRACTICE_FEEDBACK_MODES).default("instant"),
-  count: z.number().int().min(1).max(50).default(10),
+  count: z.number().int().min(1).max(100).default(10),
 });
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -35,6 +39,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       eq(questions.status, "published"),
       isNull(questions.deletedAt),
     ];
+    if (parsed.subtest) {
+      conditions.push(eq(categories.subtestType, parsed.subtest));
+    }
     if (parsed.topicId) {
       conditions.push(eq(questions.topicId, parsed.topicId));
     }
@@ -51,9 +58,14 @@ export async function POST(request: Request): Promise<NextResponse> {
         stem: questions.stem,
         difficulty: questions.difficulty,
         questionType: questions.questionType,
+        estimatedSeconds: questions.estimatedSeconds,
+        topicName: topics.name,
+        categoryName: categories.name,
+        subtestType: categories.subtestType,
       })
       .from(questions)
       .innerJoin(topics, eq(questions.topicId, topics.id))
+      .innerJoin(categories, eq(topics.categoryId, categories.id))
       .where(and(...conditions))
       .orderBy(sql`RANDOM()`)
       .limit(parsed.count);
@@ -65,17 +77,33 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const questionIds = picked.map((q) => q.id);
-    const options = await db
-      .select({
-        id: questionOptions.id,
-        questionId: questionOptions.questionId,
-        label: questionOptions.label,
-        content: questionOptions.content,
-        orderIndex: questionOptions.orderIndex,
-      })
-      .from(questionOptions)
-      .where(inArray(questionOptions.questionId, questionIds))
-      .orderBy(asc(questionOptions.orderIndex));
+    const [options, media] = await Promise.all([
+      db
+        .select({
+          id: questionOptions.id,
+          questionId: questionOptions.questionId,
+          label: questionOptions.label,
+          content: questionOptions.content,
+          orderIndex: questionOptions.orderIndex,
+        })
+        .from(questionOptions)
+        .where(inArray(questionOptions.questionId, questionIds))
+        .orderBy(asc(questionOptions.orderIndex)),
+      db
+        .select({
+          id: questionMedia.id,
+          questionId: questionMedia.questionId,
+          altText: questionMedia.altText,
+          title: questionMedia.title,
+        })
+        .from(questionMedia)
+        .where(
+          and(
+            inArray(questionMedia.questionId, questionIds),
+            eq(questionMedia.isApproved, true),
+          ),
+        ),
+    ]);
 
     const sessionId = createId();
     await db.insert(practiceSessions).values({
@@ -99,6 +127,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           questions: picked.map((q) => ({
             ...q,
             options: options.filter((o) => o.questionId === q.id),
+            media: media.filter((m) => m.questionId === q.id),
           })),
         },
       },

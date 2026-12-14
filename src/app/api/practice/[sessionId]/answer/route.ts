@@ -16,7 +16,7 @@ import { createId } from "@/lib/utils/id";
 
 const answerSchema = z.object({
   questionId: z.string().min(1),
-  selectedOptionId: z.string().min(1),
+  selectedOptionId: z.string().min(1).nullable().optional(),
   isFlagged: z.boolean().default(false),
   deltaSeconds: z.number().int().min(0).max(600).default(0),
 });
@@ -56,9 +56,9 @@ export async function POST(
           sessionId,
           userId: actor.id,
           questionId: parsed.questionId,
-          selectedOptionId: parsed.selectedOptionId,
+          selectedOptionId: parsed.selectedOptionId ?? null,
           isFlagged: parsed.isFlagged,
-          answeredAt: now,
+          answeredAt: parsed.selectedOptionId ? now : null,
           updatedAt: now,
         })
         .onConflictDoUpdate({
@@ -68,47 +68,64 @@ export async function POST(
             userAnswers.questionId,
           ],
           set: {
-            selectedOptionId: parsed.selectedOptionId,
+            selectedOptionId: parsed.selectedOptionId ?? null,
             isFlagged: parsed.isFlagged,
-            answeredAt: now,
+            answeredAt: parsed.selectedOptionId ? now : null,
             updatedAt: now,
           },
         });
 
-      await tx
-        .insert(questionTimeTracking)
-        .values({
-          id: createId(),
-          sessionType: "practice",
-          sessionId,
-          userId: actor.id,
-          questionId: parsed.questionId,
-          durationSeconds: parsed.deltaSeconds,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          target: [
-            questionTimeTracking.sessionType,
-            questionTimeTracking.sessionId,
-            questionTimeTracking.questionId,
-          ],
-          set: {
+      if (parsed.deltaSeconds > 0) {
+        const [existingTime] = await tx
+          .select()
+          .from(questionTimeTracking)
+          .where(
+            and(
+              eq(questionTimeTracking.sessionType, "practice"),
+              eq(questionTimeTracking.sessionId, sessionId),
+              eq(questionTimeTracking.questionId, parsed.questionId),
+            ),
+          )
+          .limit(1);
+
+        if (existingTime) {
+          await tx
+            .update(questionTimeTracking)
+            .set({
+              durationSeconds: existingTime.durationSeconds + parsed.deltaSeconds,
+              updatedAt: now,
+            })
+            .where(eq(questionTimeTracking.id, existingTime.id));
+        } else {
+          await tx.insert(questionTimeTracking).values({
+            id: createId(),
+            sessionType: "practice",
+            sessionId,
+            userId: actor.id,
+            questionId: parsed.questionId,
             durationSeconds: parsed.deltaSeconds,
             updatedAt: now,
-          },
-        });
+          });
+        }
+      }
     });
 
-    // Only expose explanation immediately if feedbackMode === 'instant'
-    if (session.feedbackMode === "instant") {
+    // Only expose explanation immediately if feedbackMode === 'instant' and an option was selected
+    if (session.feedbackMode === "instant" && parsed.selectedOptionId) {
       const [[selectedOpt], [explanation]] = await Promise.all([
         db
-          .select({ isCorrect: questionOptions.isCorrect })
+          .select({
+            isCorrect: questionOptions.isCorrect,
+            scoreWeight: questionOptions.scoreWeight,
+          })
           .from(questionOptions)
           .where(eq(questionOptions.id, parsed.selectedOptionId))
           .limit(1),
         db
-          .select({ content: questionExplanations.content })
+          .select({
+            content: questionExplanations.content,
+            referenceNote: questionExplanations.referenceNote,
+          })
           .from(questionExplanations)
           .where(eq(questionExplanations.questionId, parsed.questionId))
           .limit(1),
@@ -119,7 +136,9 @@ export async function POST(
           saved: true,
           feedback: {
             isCorrect: Boolean(selectedOpt?.isCorrect),
+            scoreWeight: selectedOpt?.scoreWeight ?? 0,
             explanation: explanation?.content ?? "",
+            referenceNote: explanation?.referenceNote ?? null,
           },
         },
       });

@@ -1,10 +1,12 @@
 import { and, asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ExplanationCard } from "@/components/shared/explanation-card";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DIFFICULTY_LABELS, type QuestionDifficulty } from "@/constants/enums";
 import type { BreakdownEntry } from "@/features/cbt/services/scoring";
 import { requirePageSession } from "@/lib/auth/guards";
 import { db } from "@/lib/db/client";
@@ -14,6 +16,7 @@ import {
   examResults,
   examSessions,
   questionExplanations,
+  questionMedia,
   questionOptions,
   questions,
   questionTimeTracking,
@@ -64,7 +67,7 @@ export default async function ResultDetailPage({
     notFound();
   }
 
-  const [qRows, optRows, expRows, ansRows, timeRows] = await Promise.all([
+  const [qRows, optRows, expRows, mediaRows, ansRows, timeRows] = await Promise.all([
     db
       .select({
         questionId: questions.id,
@@ -88,6 +91,15 @@ export default async function ResultDetailPage({
       .select()
       .from(questionExplanations)
       .innerJoin(examQuestions, eq(questionExplanations.questionId, examQuestions.questionId))
+      .where(eq(examQuestions.examPackageId, session.examPackageId)),
+    db
+      .select({
+        id: questionMedia.id,
+        questionId: questionMedia.questionId,
+        altText: questionMedia.altText,
+      })
+      .from(questionMedia)
+      .innerJoin(examQuestions, eq(questionMedia.questionId, examQuestions.questionId))
       .where(eq(examQuestions.examPackageId, session.examPackageId)),
     db
       .select()
@@ -233,13 +245,17 @@ export default async function ResultDetailPage({
           const selectedOpt = opts.find((o) => o.id === selectedId);
           const isCorrect = Boolean(selectedOpt?.isCorrect);
           const exp = expMap.get(q.questionId);
+          const qMedia = mediaRows.filter((m) => m.questionId === q.questionId);
 
           return (
             <Card key={q.questionId}>
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge>{q.subtest}</Badge>
+                    <Badge variant="outline">
+                      {DIFFICULTY_LABELS[q.difficulty as QuestionDifficulty] ?? q.difficulty}
+                    </Badge>
                     <span className="text-sm font-semibold text-slate-900">
                       Soal #{idx + 1}
                     </span>
@@ -264,7 +280,24 @@ export default async function ResultDetailPage({
                   </span>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
+                {qMedia.length > 0 ? (
+                  <div className="space-y-2">
+                    {qMedia.map((m) => (
+                      <figure
+                        key={m.id}
+                        className="rounded-md border border-slate-200 bg-slate-50 p-3"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/api/media/${m.id}`}
+                          alt={m.altText}
+                          className="mx-auto max-h-64 object-contain"
+                        />
+                      </figure>
+                    ))}
+                  </div>
+                ) : null}
                 <p className="text-sm leading-relaxed text-slate-900">{q.stem}</p>
                 <div className="space-y-1.5 text-sm">
                   {opts.map((o) => (
@@ -288,15 +321,10 @@ export default async function ResultDetailPage({
                   ))}
                 </div>
                 {exp ? (
-                  <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-                    <p className="font-semibold text-slate-900">Pembahasan:</p>
-                    <p className="mt-1">{exp.content}</p>
-                    {exp.referenceNote ? (
-                      <p className="mt-1 text-xs text-slate-500">
-                        Referensi: {exp.referenceNote}
-                      </p>
-                    ) : null}
-                  </div>
+                  <ExplanationCard
+                    content={exp.content}
+                    referenceNote={exp.referenceNote}
+                  />
                 ) : null}
               </CardContent>
             </Card>

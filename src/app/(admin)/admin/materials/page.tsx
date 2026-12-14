@@ -1,9 +1,8 @@
 import { desc, eq, isNull } from "drizzle-orm";
-import { DataTable, type TableColumn } from "@/components/shared/data-table";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
-import { Badge } from "@/components/ui/badge";
-import { listCategoriesAndTopics } from "@/features/materials/repositories/materials-repository";
 import { AdminMaterialForm } from "@/features/materials/components/admin-material-form";
+import { AdminMaterialsTable } from "@/features/materials/components/admin-materials-table";
+import { listCategoriesAndTopics } from "@/features/materials/repositories/materials-repository";
 import { db } from "@/lib/db/client";
 import { materials, topics } from "@/lib/db/schema";
 
@@ -22,51 +21,18 @@ export default async function AdminMaterialsPage() {
       .innerJoin(topics, eq(materials.topicId, topics.id))
       .where(isNull(materials.deletedAt))
       .orderBy(desc(materials.updatedAt))
-      .limit(100),
+      .limit(200),
     listCategoriesAndTopics(),
   ]);
-
-  type Row = (typeof rows)[number];
-  const columns: TableColumn<Row>[] = [
-    {
-      key: "title",
-      header: "Judul Materi",
-      render: (r) => (
-        <div>
-          <p className="font-medium text-slate-900">{r.title}</p>
-          <p className="text-xs text-slate-500">{r.topicName}</p>
-        </div>
-      ),
-    },
-    {
-      key: "duration",
-      header: "Estimasi Baca",
-      render: (r) => <span>{r.estimatedReadMinutes} menit</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (r) => (
-        <Badge variant={r.status === "published" ? "success" : "secondary"}>
-          {r.status}
-        </Badge>
-      ),
-    },
-  ];
 
   return (
     <PageContainer>
       <PageHeader
         title="Manajemen Materi Belajar"
-        description="Buat dan kelola artikel pembelajaran terstruktur per topik."
+        description="Buat, kelola, publikasikan, atau hapus massal artikel pembelajaran terstruktur."
       />
       <AdminMaterialForm topics={taxonomy.topics} />
-      <DataTable
-        caption="Daftar materi pembelajaran"
-        columns={columns}
-        rows={rows}
-        getRowKey={(r) => r.id}
-      />
+      <AdminMaterialsTable rows={rows} />
     </PageContainer>
   );
 }

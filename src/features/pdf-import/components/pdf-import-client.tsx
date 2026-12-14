@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DataTable, type TableColumn } from "@/components/shared/data-table";
+import { AdminBulkTable, type BulkColumn } from "@/components/shared/admin-bulk-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -66,7 +66,7 @@ export function PdfImportClient({
     }
   }
 
-  const columns: TableColumn<SourceDocRow>[] = [
+  const columns: BulkColumn<SourceDocRow>[] = [
     {
       key: "title",
       header: "Dokumen Sumber",
@@ -166,11 +166,12 @@ export function PdfImportClient({
         </CardContent>
       </Card>
 
-      <DataTable
+      <AdminBulkTable
+        entity="source_documents"
         caption="Daftar dokumen sumber PDF"
         columns={columns}
         rows={initialDocs}
-        getRowKey={(r) => r.id}
+        getRowId={(r) => r.id}
         emptyTitle="Belum ada dokumen PDF"
         emptyDescription="Unggah dokumen PDF sumber untuk mulai menyusun draft materi atau soal."
       />

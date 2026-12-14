@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { GuestLoginButton } from "@/features/auth/components/guest-login-button";
 import { getOptionalSessionActor } from "@/lib/auth/guards";
 
 export default async function HomePage() {
@@ -28,6 +29,7 @@ export default async function HomePage() {
           <Link href="/login">
             <Button size="lg">Masuk ke Platform</Button>
           </Link>
+          <GuestLoginButton size="lg" variant="secondary" />
           <Link href="/register">
             <Button variant="outline" size="lg">
               Daftar Akun Peserta

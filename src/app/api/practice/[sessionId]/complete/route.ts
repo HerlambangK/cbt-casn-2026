@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requireSessionActor } from "@/lib/auth/guards";
 import { db } from "@/lib/db/client";
@@ -50,7 +50,8 @@ export async function POST(
       db
         .select()
         .from(questionOptions)
-        .where(inArray(questionOptions.questionId, questionIds)),
+        .where(inArray(questionOptions.questionId, questionIds))
+        .orderBy(asc(questionOptions.orderIndex)),
       db
         .select()
         .from(questionExplanations)
@@ -69,6 +70,7 @@ export async function POST(
 
     let correctCount = 0;
     let totalScore = 0;
+    let totalDurationSeconds = 0;
 
     for (const ans of answers) {
       const opt = options.find((o) => o.id === ans.selectedOptionId);
@@ -76,6 +78,9 @@ export async function POST(
         if (opt.isCorrect) correctCount += 1;
         totalScore += opt.scoreWeight;
       }
+    }
+    for (const t of timings) {
+      totalDurationSeconds += t.durationSeconds;
     }
 
     await db
@@ -99,8 +104,28 @@ export async function POST(
         totalQuestions: questionIds.length,
         totalScore,
         accuracyPercent,
-        timings,
-        explanations,
+        totalDurationSeconds,
+        answers: answers.map((a) => ({
+          questionId: a.questionId,
+          selectedOptionId: a.selectedOptionId,
+        })),
+        options: options.map((o) => ({
+          id: o.id,
+          questionId: o.questionId,
+          label: o.label,
+          content: o.content,
+          isCorrect: o.isCorrect,
+          scoreWeight: o.scoreWeight,
+        })),
+        timings: timings.map((t) => ({
+          questionId: t.questionId,
+          durationSeconds: t.durationSeconds,
+        })),
+        explanations: explanations.map((e) => ({
+          questionId: e.questionId,
+          content: e.content,
+          referenceNote: e.referenceNote,
+        })),
       },
     });
   } catch (error) {

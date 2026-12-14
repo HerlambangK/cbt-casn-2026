@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
+import { RichContentRenderer } from "@/components/shared/rich-content-renderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,16 +82,14 @@ export default async function MaterialDetailPage({
             <Badge variant="secondary">Progress: {detail.readProgress}%</Badge>
           </div>
 
-          <p className="text-base text-slate-700">{detail.material.content}</p>
+          <RichContentRenderer content={detail.material.content} />
 
           {detail.sections.map((sec) => (
-            <section key={sec.id} id={sec.anchorId} className="scroll-mt-6 space-y-2 border-t border-slate-100 pt-5">
+            <section key={sec.id} id={sec.anchorId} className="scroll-mt-6 space-y-3 border-t border-slate-100 pt-5">
               <h2 className="text-lg font-semibold text-slate-900">
                 {sec.heading}
               </h2>
-              <p className="whitespace-pre-line text-base text-slate-700">
-                {sec.content}
-              </p>
+              <RichContentRenderer content={sec.content} />
             </section>
           ))}
         </article>

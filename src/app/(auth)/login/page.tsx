@@ -8,8 +8,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { GuestLoginButton } from "@/features/auth/components/guest-login-button";
 
 const loginSchema = z.object({
   email: z.string().email("Format email tidak valid."),
@@ -110,6 +111,14 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? "Memverifikasi..." : "Masuk"}
             </Button>
+
+            <div className="relative flex items-center py-1">
+              <div className="grow border-t border-slate-200" />
+              <span className="mx-3 shrink text-xs text-slate-400">atau</span>
+              <div className="grow border-t border-slate-200" />
+            </div>
+
+            <GuestLoginButton className="w-full" />
 
             <p className="text-center text-sm text-slate-600">
               Belum punya akun?{" "}
