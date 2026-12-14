@@ -3,7 +3,7 @@
   publish = ".next"
 
 [functions]
-  included_files = ["storage/**"]
+  included_files = ["storage/question-media/**"]
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
